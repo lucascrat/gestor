@@ -57,6 +57,16 @@ function fmtPhone(p) {
   return '+' + d;
 }
 const telasOf = c => Math.max(0, parseInt(c.telas, 10) || 0);
+const isCustom = c => c.valor !== null && c.valor !== undefined && c.valor !== '' && Number.isFinite(Number(c.valor));
+const valorOf = c => isCustom(c) ? Number(c.valor) : telasOf(c) * PRICE;
+const lucroOf = c => valorOf(c) - telasOf(c) * COST;
+function parseMoney(s) {
+  const t = String(s || '').trim().replace(/\s|R\$/g, '');
+  if (!t) return null;
+  const n = Number(t.includes(',') ? t.replace(/\./g, '').replace(',', '.') : t);
+  return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) / 100 : NaN;
+}
+const moneyInput = n => n === null || n === undefined ? '' : Number(n).toFixed(2).replace('.', ',');
 const isPaid = (c, k) => Array.isArray(c.pagos) && c.pagos.includes(k);
 const curKey = () => ymKey(ref.y, ref.m);
 const isExpired = c => { const d = daysTo(c.vencimento); return d !== null && d < 0; };
@@ -67,7 +77,7 @@ function waLink(c) {
   if (!n) return '';
   const nome = firstName(c);
   const t = telasOf(c);
-  const msg = `Olá${nome ? ' ' + nome.charAt(0).toUpperCase() + nome.slice(1).toLowerCase() : ''}! Passando para lembrar da mensalidade de ${MESES[ref.m]} da sua TV: ${t} tela${t > 1 ? 's' : ''}, ${brl(t * PRICE)}.${c.vencimento ? ' Vencimento em ' + fmtDate(c.vencimento) + '.' : ''} Obrigado!`;
+  const msg = `Olá${nome ? ' ' + nome.charAt(0).toUpperCase() + nome.slice(1).toLowerCase() : ''}! Passando para lembrar da mensalidade de ${MESES[ref.m]} da sua TV: ${t} tela${t > 1 ? 's' : ''}, ${brl(valorOf(c))}.${c.vencimento ? ' Vencimento em ' + fmtDate(c.vencimento) + '.' : ''} Obrigado!`;
   return `https://wa.me/${n}?text=${encodeURIComponent(msg)}`;
 }
 
@@ -98,7 +108,7 @@ function visibleRows() {
       case 'pago': return isPaid(c, k) ? 1 : 0;
       case 'nome': return String(c.usuario || '').toLowerCase();
       case 'telas': return telasOf(c);
-      case 'valor': return telasOf(c) * PRICE;
+      case 'valor': return valorOf(c);
       default: { const d = daysTo(c.vencimento); return d === null ? 1e9 : d; }
     }
   };
@@ -110,19 +120,22 @@ function renderKpis() {
   const ativos = clients.filter(c => !isExpired(c));
   const pagos = clients.filter(c => isPaid(c, k));
   const telasPagas = pagos.reduce((s, c) => s + telasOf(c), 0);
+  const receita = pagos.reduce((s, c) => s + valorOf(c), 0);
+  const custo = telasPagas * COST;
   const pend = ativos.filter(c => !isPaid(c, k));
-  const telasPend = pend.reduce((s, c) => s + telasOf(c), 0);
+  const aReceber = pend.reduce((s, c) => s + valorOf(c), 0);
+  const lucroPend = pend.reduce((s, c) => s + lucroOf(c), 0);
   const base = Math.max(ativos.length, pagos.length);
   $('kPagos').textContent = `${pagos.length} de ${base}`;
   $('kPagosS').textContent = base ? `${Math.round(pagos.length / base * 100)}% dos clientes ativos` : 'Nenhum cliente ativo';
   $('kBar').style.width = base ? (pagos.length / base * 100) + '%' : '0';
-  $('kReceita').textContent = brl(telasPagas * PRICE);
+  $('kReceita').textContent = brl(receita);
   $('kTelas').textContent = `${telasPagas} tela${telasPagas === 1 ? '' : 's'} paga${telasPagas === 1 ? '' : 's'}`;
-  $('kCusto').textContent = brl(telasPagas * COST);
-  $('kLucro').textContent = brl(telasPagas * PROFIT);
+  $('kCusto').textContent = brl(custo);
+  $('kLucro').textContent = brl(receita - custo);
   $('kLucroS').textContent = `${pagos.length} cliente${pagos.length === 1 ? '' : 's'} pagante${pagos.length === 1 ? '' : 's'}`;
-  $('kReceber').textContent = brl(telasPend * PRICE);
-  $('kReceberS').textContent = `${pend.length} cliente${pend.length === 1 ? '' : 's'} · lucro de ${brl(telasPend * PROFIT)}`;
+  $('kReceber').textContent = brl(aReceber);
+  $('kReceberS').textContent = `${pend.length} cliente${pend.length === 1 ? '' : 's'} · lucro de ${brl(lucroPend)}`;
 
   if (loaded) {
     const usadas = ativos.reduce((s, c) => s + telasOf(c), 0);
@@ -184,19 +197,19 @@ function renderTable() {
         ? `<div class="phone">${esc(fmtPhone(c.whatsapp))}</div><a class="wa" href="${esc(waLink(c))}" target="_blank" rel="noopener">${paid ? 'Abrir conversa' : 'Cobrar no WhatsApp'} ↗</a>`
         : '<button class="linkbtn" data-act="addwa">+ Adicionar</button>';
       return `<tr class="row${paid ? ' paid' : ''}${isExpired(c) ? ' expired' : ''}" data-id="${esc(c.id)}">
-        <td><button class="pay" data-act="pay" aria-pressed="${paid}" aria-label="${paid ? 'Desmarcar' : 'Marcar'} ${esc(c.usuario)} como pago em ${MESES[ref.m]}" ${busy.has(c.id) ? 'disabled' : ''}>${CHECK}</button></td>
-        <td><div class="nm">${esc(c.usuario)}</div>${c.contato ? `<div class="ct">${esc(c.contato)}</div>` : ''}</td>
-        <td>${phone}</td>
-        <td><div class="date">${fmtDate(c.vencimento)}</div>${dueTag(c)}</td>
-        <td><span class="screens">${t}</span></td>
-        <td>${appChips(c)}</td>
-        <td class="money">${brl(t * PRICE)}</td>
-        <td class="money profit${paid ? '' : ' off'}">${paid ? brl(t * PROFIT) : 'pendente'}</td>
+        <td class="c-pay"><button class="pay" data-act="pay" aria-pressed="${paid}" aria-label="${paid ? 'Desmarcar' : 'Marcar'} ${esc(c.usuario)} como pago em ${MESES[ref.m]}" ${busy.has(c.id) ? 'disabled' : ''}>${CHECK}</button></td>
+        <td class="c-name"><div class="nm">${esc(c.usuario)} <span class="tel-m">· ${t} tela${t === 1 ? '' : 's'}</span></div>${c.contato ? `<div class="ct">${esc(c.contato)}</div>` : ''}</td>
+        <td class="c-wa">${phone}</td>
+        <td class="c-venc"><div class="date">${fmtDate(c.vencimento)}</div>${dueTag(c)}</td>
+        <td class="c-telas"><span class="screens">${t}</span></td>
+        <td class="c-apps">${appChips(c)}</td>
+        <td class="c-valor money">${brl(valorOf(c))}${isCustom(c) ? '<br><span class="tag custom">personalizado</span>' : ''}</td>
+        <td class="c-lucro money profit${paid ? '' : ' off'}">${paid ? 'lucro ' + brl(lucroOf(c)) : 'pendente'}</td>
       </tr>`;
     }).join('');
   }
-  const tp = rows.filter(c => isPaid(c, k)).reduce((s, c) => s + telasOf(c), 0);
-  $('count').textContent = `Mostrando ${rows.length} de ${clients.length} clientes · lucro pago nesta lista: ${brl(tp * PROFIT)}`;
+  const lp = rows.filter(c => isPaid(c, k)).reduce((s, c) => s + lucroOf(c), 0);
+  $('count').textContent = `Mostrando ${rows.length} de ${clients.length} clientes · lucro pago nesta lista: ${brl(lp)}`;
 }
 function renderSortHeads() {
   document.querySelectorAll('th.sortable').forEach(th => {
@@ -248,6 +261,7 @@ function openDrawer(id, focusId) {
   $('fWhats').value = c ? fmtPhone(c.whatsapp) : '';
   $('fVenc').value = c ? (c.vencimento || '') : '';
   $('fTelas').value = c ? telasOf(c) : 1;
+  $('fMensal').value = c && isCustom(c) ? moneyInput(c.valor) : '';
   $('fObs').value = c ? (c.obs || '') : '';
   $('fErr').hidden = true;
   $('dDelete').hidden = !c;
@@ -264,7 +278,12 @@ function closeDrawer() {
 }
 function updateValor() {
   const t = Math.max(0, parseInt($('fTelas').value, 10) || 0);
-  $('fValor').textContent = `${brl(t * PRICE)} · lucro ${brl(t * PROFIT)}`;
+  const padrao = t * PRICE;
+  $('fMensal').placeholder = moneyInput(padrao);
+  const v = parseMoney($('fMensal').value);
+  if (Number.isNaN(v)) { $('fValor').textContent = 'Valor inválido. Use só números, por exemplo 40 ou 37,50.'; return; }
+  const valor = v === null ? padrao : v;
+  $('fValor').textContent = `${v === null ? `Padrão: ${t} × R$ 25 = ${brl(padrao)}` : `Valor personalizado (padrão seria ${brl(padrao)})`} · custo ${brl(t * COST)} · lucro ${brl(valor - t * COST)} por mês. Deixe vazio para usar o padrão.`;
 }
 function renderMonths() {
   if (!drawerState) return;
@@ -314,6 +333,8 @@ async function saveDrawer() {
   if (!(telas >= 1)) return fail('Informe pelo menos 1 tela.', 'fTelas');
   const w = digits($('fWhats').value);
   if (w && w.length < 10) return fail('WhatsApp incompleto: use DDD + número.', 'fWhats');
+  const valor = parseMoney($('fMensal').value);
+  if (Number.isNaN(valor)) return fail('Mensalidade inválida. Use só números, por exemplo 40 ou 37,50.', 'fMensal');
   err.hidden = true;
   const body = {
     usuario,
@@ -321,6 +342,7 @@ async function saveDrawer() {
     whatsapp: waNumber(w),
     vencimento: $('fVenc').value || '',
     telas,
+    valor,
     apps: drawerState.apps.map(a => ({ app: a.app.trim(), mac: a.mac.trim(), key: a.key.trim() })).filter(a => a.app || a.mac || a.key),
     obs: $('fObs').value.trim()
   };
@@ -464,6 +486,7 @@ $('scrim').addEventListener('click', closeDrawer);
 $('dSave').addEventListener('click', saveDrawer);
 $('dDelete').addEventListener('click', deleteClient);
 $('fTelas').addEventListener('input', updateValor);
+$('fMensal').addEventListener('input', updateValor);
 $('addApp').addEventListener('click', () => { drawerState.apps.push({ app: '', mac: '', key: '' }); renderApps(); $(`app-${drawerState.apps.length - 1}-n`).focus(); });
 $('yPrev').addEventListener('click', () => { drawerState.year--; renderMonths(); });
 $('yNext').addEventListener('click', () => { drawerState.year++; renderMonths(); });
@@ -481,7 +504,7 @@ $('copyCsv').addEventListener('click', () => {
   const lines = visibleRows().map(c => {
     const t = telasOf(c), p = isPaid(c, k);
     const apps = (c.apps || []).map(a => [a.app, a.mac && 'MAC ' + a.mac, a.key && 'key ' + a.key].filter(Boolean).join(' ')).join(' | ');
-    return [c.usuario, c.contato, fmtPhone(c.whatsapp), fmtDate(c.vencimento), t, t * PRICE, p ? 'Sim' : 'Não', p ? t * PROFIT : 0, apps].map(q).join(';');
+    return [c.usuario, c.contato, fmtPhone(c.whatsapp), fmtDate(c.vencimento), t, valorOf(c).toFixed(2).replace('.', ','), p ? 'Sim' : 'Não', p ? lucroOf(c).toFixed(2).replace('.', ',') : '0', apps].map(q).join(';');
   });
   const csv = [head.map(q).join(';'), ...lines].join('\n');
   navigator.clipboard.writeText(csv).then(() => toast('CSV copiado. Cole no Excel ou Google Sheets.'))
@@ -494,6 +517,27 @@ $('copyCsv').addEventListener('click', () => {
 });
 window.addEventListener('focus', () => { if (!$('appView').hidden && !drawerState) loadAll(true); });
 setInterval(() => { if (!$('appView').hidden && !drawerState && !document.hidden) loadAll(true); }, 30000);
+
+/* App instalável */
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+let installEvt = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; $('installBtn').hidden = false; });
+window.addEventListener('appinstalled', () => { installEvt = null; $('installBtn').hidden = true; toast('App instalado. Abra pelo ícone na tela inicial.'); });
+$('installBtn').addEventListener('click', async () => {
+  if (!installEvt) return;
+  installEvt.prompt();
+  try { await installEvt.userChoice; } catch (_) {}
+  installEvt = null; $('installBtn').hidden = true;
+});
+const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+let tipSeen = false;
+try { tipSeen = localStorage.getItem('gestor-ios-tip') === '1'; } catch (_) {}
+if (isIOS && !standalone && !tipSeen) $('iosTip').hidden = false;
+$('iosTipClose').addEventListener('click', () => {
+  $('iosTip').hidden = true;
+  try { localStorage.setItem('gestor-ios-tip', '1'); } catch (_) {}
+});
 
 api('GET', '/api/session')
   .then(s => (s && s.ok ? showApp() : showLogin()))

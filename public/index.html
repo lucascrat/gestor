@@ -5,6 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <title>Gestor de Clientes IPTV</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#1a6fdb">
+<link rel="icon" type="image/png" href="/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Gestor">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
@@ -195,6 +203,79 @@
     .appsHead { display: none; }
   }
   .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(20px + env(safe-area-inset-bottom, 0px)); z-index: 30; background: var(--fg); color: var(--bg); padding: 10px 16px; border-radius: 10px; font-size: 13px; font-weight: 500; box-shadow: var(--shadow); max-width: calc(100% - 32px); }
+  .tel-m { display: none; }
+  .tag.custom { background: var(--accent-dim); color: var(--accent); }
+  .tip { display: flex; gap: 10px; align-items: flex-start; justify-content: space-between; }
+  .tip .x { flex: none; width: 30px; height: 30px; font-size: 15px; background: transparent; border-color: transparent; color: inherit; }
+
+  /* Celular */
+  @media (max-width: 720px) {
+    body { padding-top: calc(14px + env(safe-area-inset-top, 0px)); padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px)); }
+    .page { gap: 14px; }
+    h1 { font-size: 21px; }
+    .top { align-items: stretch; }
+    .top-right { width: 100%; }
+    .month { flex: 1; justify-content: space-between; }
+    .month button { width: 44px; height: 44px; }
+    .top-right .btn { min-height: 46px; }
+    .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .kpis .kpi:first-child, .kpis .kpi:last-child { grid-column: 1 / -1; }
+    .kpi { padding: 12px 13px; }
+    .k-v { font-size: clamp(18px, 5.4vw, 22px); }
+    .linesActs .btn { min-height: 40px; padding: 8px 14px; }
+    .linesEdit input { flex: 1; font-size: 16px; padding: 9px 10px; }
+    .linesEdit .btn { min-height: 42px; }
+    .controls { gap: 8px; }
+    .search { flex-basis: 100%; }
+    .chips { flex-wrap: nowrap; overflow-x: auto; width: 100%; padding-bottom: 2px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+    .chips::-webkit-scrollbar { display: none; }
+    .chip { flex: none; padding: 9px 13px; font-size: 13px; }
+    .actions-right { width: 100%; margin-left: 0; }
+    .actions-right .btn { flex: 1; min-height: 46px; font-size: 14px; }
+
+    .table-wrap { overflow: visible; background: transparent; border: 0; box-shadow: none; }
+    table { min-width: 0; }
+    thead { display: none; }
+    tbody { display: flex; flex-direction: column; gap: 8px; }
+    tbody tr.row {
+      display: grid; grid-template-columns: 44px minmax(0, 1fr) auto;
+      grid-template-areas: "pay name valor" "pay wa venc" "pay apps lucro";
+      gap: 6px 10px; align-items: start;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px; box-shadow: var(--shadow);
+    }
+    tbody tr.row:hover td { background: transparent; }
+    tbody tr.paid { border-color: var(--green); }
+    tbody tr.paid td:first-child { box-shadow: none; }
+    tbody tr.row td { padding: 0; border: 0; min-width: 0; }
+    .c-pay { grid-area: pay; }
+    .c-name { grid-area: name; overflow-wrap: anywhere; }
+    .c-wa { grid-area: wa; }
+    .c-venc { grid-area: venc; text-align: right; }
+    .c-telas { display: none; }
+    .c-apps { grid-area: apps; }
+    .c-valor { grid-area: valor; text-align: right; font-weight: 700; font-size: 14px; }
+    .c-lucro { grid-area: lucro; text-align: right; align-self: end; }
+    .tel-m { display: inline; font-weight: 500; color: var(--fg3); font-size: 12px; }
+    .pay { width: 44px; height: 44px; border-radius: 10px; }
+    .pay svg { width: 20px; height: 20px; }
+    .wa { font-size: 13px; padding: 6px 0; }
+    .linkbtn { padding: 6px 0; }
+    .apps { max-width: none; }
+    .empty { display: block; }
+    .empty td { display: block; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
+
+    .drawer { width: 100%; border-left: 0; }
+    .d-head { padding: 12px 16px; }
+    .x { width: 44px; height: 44px; }
+    .d-body { padding: 16px; }
+    .d-foot { padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px)); }
+    .d-foot .btn { min-height: 46px; flex: 1; }
+    .d-foot .spacer { display: none; }
+    .mbtn { padding: 12px 0; font-size: 13px; }
+    .yr button { width: 36px; height: 36px; }
+    .appRow .rm { width: 40px; height: 40px; }
+    .toast { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
+  }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
@@ -215,9 +296,10 @@
   <header class="top">
     <div>
       <h1>Gestor de Clientes</h1>
-      <p class="sub">Mensalidade R$ 25 por tela · custo R$ 5 · lucro R$ 20 por tela paga</p>
+      <p class="sub">Mensalidade padrão R$ 25 por tela · custo R$ 5 por tela</p>
     </div>
     <div class="top-right">
+      <button class="btn" id="installBtn" hidden>Instalar app</button>
       <div class="month" role="group" aria-label="Mês de referência">
         <button id="mPrev" aria-label="Mês anterior">‹</button>
         <div class="month-label" id="mLabel"><small>Mês de referência</small><span></span></div>
@@ -226,6 +308,11 @@
       <button class="btn" id="logoutBtn">Sair</button>
     </div>
   </header>
+
+  <div class="note tip" id="iosTip" hidden>
+    <span>Para instalar no iPhone: toque em Compartilhar e depois em “Adicionar à Tela de Início”.</span>
+    <button class="x" id="iosTipClose" aria-label="Fechar dica">×</button>
+  </div>
 
   <section class="kpis" aria-label="Resumo do mês">
     <div class="kpi">
@@ -325,8 +412,9 @@
         <div class="field"><label for="fWhats">WhatsApp</label><input id="fWhats" type="tel" inputmode="tel" placeholder="(88) 99999-9999" autocomplete="off"></div>
         <div class="field"><label for="fVenc">Vencimento</label><input id="fVenc" type="date"></div>
         <div class="field"><label for="fTelas">Telas</label><input id="fTelas" type="number" min="1" max="20" step="1" inputmode="numeric"></div>
-        <div class="field"><label>Mensalidade</label><div id="fValor" style="padding:9px 0;font-weight:600"></div></div>
+        <div class="field"><label for="fMensal">Mensalidade (R$)</label><input id="fMensal" type="text" inputmode="decimal" autocomplete="off"></div>
       </div>
+      <div class="hint" id="fValor"></div>
       <div class="hint err" id="fErr" hidden></div>
     </div>
     <div class="sec">

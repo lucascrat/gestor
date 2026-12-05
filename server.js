@@ -67,6 +67,11 @@ function cleanCliente(body, partial) {
   if (has('apps')) out.apps = (Array.isArray(b.apps) ? b.apps : []).slice(0, 20)
     .map(a => ({ app: str(a && a.app, 80), mac: str(a && a.mac, 80), key: str(a && a.key, 80) }))
     .filter(a => a.app || a.mac || a.key);
+  if (has('valor')) {
+    const raw = b.valor;
+    const v = raw === null || raw === undefined || raw === '' ? NaN : Number(String(raw).replace(',', '.'));
+    out.valor = Number.isFinite(v) ? Math.round(Math.min(10000, Math.max(0, v)) * 100) / 100 : null;
+  }
   if (has('obs')) out.obs = str(b.obs, 2000);
   if (has('pagos')) out.pagos = [...new Set((Array.isArray(b.pagos) ? b.pagos : [])
     .filter(p => /^\d{4}-\d{2}$/.test(String(p))))].sort().slice(-240);
