@@ -1,0 +1,17 @@
+{
+  "name": "gestor",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Gestor de clientes IPTV: pagamentos mensais, WhatsApp, apps e controle de linhas.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "express": "4.21.2",
+    "pg": "8.13.1"
+  }
+}
